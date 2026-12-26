@@ -1,5 +1,6 @@
 #include "opencv2/opencv.hpp"
 #include <cassert>
+#include <chrono>
 #include <cmath>
 #include <iostream>
 
@@ -174,6 +175,13 @@ void haarIDWT(Mat &src, Mat &dst, int levels, ShrinkageType SHRINKAGE_TYPE = NON
     }
 }
 
+// Size that fits in 640 x 640 and keeps the shape of the image
+Size displaySize(const Mat &image)
+{
+    double scale = 640.0 / max(image.cols, image.rows);
+    return Size(max(1, cvRound(image.cols * scale)), max(1, cvRound(image.rows * scale)));
+}
+
 int main(int argc, char *argv[])
 {
     int           levels = 5;             // number of decomposition levels
@@ -209,12 +217,12 @@ int main(int argc, char *argv[])
     Mat reconstructed = Mat::zeros(src.size(), CV_32FC1);
 
     // Start timer
-    double t = (double)getTickCount();
+    auto start = chrono::steady_clock::now();
     // Wavelet transform
     haarDWT(src, coeffs, levels);
     // Stop timer
-    t = ((double)getTickCount() - t) / getTickFrequency();
-    cout << " DWT - Time elapsed: " << t << " s " << endl;
+    double dwt = chrono::duration<double, milli>(chrono::steady_clock::now() - start).count();
+    cout << "DWT:  " << dwt << " ms" << endl;
 
     // Make the coefficient image now, because the inverse overwrites coeffs
     // Details are small, so brighten them; LL grows 2x per level, so scale it back
@@ -224,23 +232,25 @@ int main(int argc, char *argv[])
     convertScaleAbs(coeffs(LLregion), coeffImage(LLregion), 1.0 / (1 << levels));
 
     // Start timer
-    t = (double)getTickCount();
+    start = chrono::steady_clock::now();
+
     // Inverse wavelet transform
     haarIDWT(coeffs, reconstructed, levels, SHRINKAGE_TYPE, SHRINKAGE_T);
+
     // Stop timer
-    t = ((double)getTickCount() - t) / getTickFrequency();
-    cout << "IDWT - Time elapsed: " << t << " s " << endl;
+    double idwt = chrono::duration<double, milli>(chrono::steady_clock::now() - start).count();
+    cout << "IDWT: " << idwt << " ms" << endl;
 
     // Remove the padding and convert back to 8-bit
     Mat result;
     reconstructed(Rect(0, 0, image.cols, image.rows)).convertTo(result, CV_8UC1);
 
-    // Resize to 640x480, save and show the results
-    resize(coeffImage, coeffImage, Size(640, 480));
+    // Resize, save and show the results
+    resize(coeffImage, coeffImage, displaySize(coeffImage));
     imwrite("Wavelet_Co_efficients.jpg", coeffImage);
     imshow("Wavelet Co-efficients", coeffImage);
 
-    resize(result, result, Size(640, 480));
+    resize(result, result, displaySize(result));
     imwrite("IDWT_Image.jpg", result);
     imshow("Inverse Wavelet Transform - Image", result);
 

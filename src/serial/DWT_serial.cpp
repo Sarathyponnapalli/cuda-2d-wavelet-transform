@@ -1,5 +1,6 @@
 #include "opencv2/opencv.hpp"
 #include <cassert>
+#include <chrono>
 #include <cmath>
 #include <iostream>
 
@@ -209,12 +210,12 @@ int main(int argc, char *argv[])
     Mat reconstructed = Mat::zeros(src.size(), CV_32FC1);
 
     // Start timer
-    double t = (double)getTickCount();
+    auto start = chrono::steady_clock::now();
     // Wavelet transform
     haarDWT(src, coeffs, levels);
     // Stop timer
-    t = ((double)getTickCount() - t) / getTickFrequency();
-    cout << " DWT - Time elapsed: " << t << " s " << endl;
+    double dwt = chrono::duration<double, milli>(chrono::steady_clock::now() - start).count();
+    cout << "DWT:  " << dwt << " ms" << endl;
 
     // Make the coefficient image now, because the inverse overwrites coeffs
     // Details are small, so brighten them; LL grows 2x per level, so scale it back
@@ -224,12 +225,14 @@ int main(int argc, char *argv[])
     convertScaleAbs(coeffs(LLregion), coeffImage(LLregion), 1.0 / (1 << levels));
 
     // Start timer
-    t = (double)getTickCount();
+    start = chrono::steady_clock::now();
+
     // Inverse wavelet transform
     haarIDWT(coeffs, reconstructed, levels, SHRINKAGE_TYPE, SHRINKAGE_T);
+
     // Stop timer
-    t = ((double)getTickCount() - t) / getTickFrequency();
-    cout << "IDWT - Time elapsed: " << t << " s " << endl;
+    double idwt = chrono::duration<double, milli>(chrono::steady_clock::now() - start).count();
+    cout << "IDWT: " << idwt << " ms" << endl;
 
     // Remove the padding and convert back to 8-bit
     Mat result;

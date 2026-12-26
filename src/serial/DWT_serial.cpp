@@ -175,6 +175,13 @@ void haarIDWT(Mat &src, Mat &dst, int levels, ShrinkageType SHRINKAGE_TYPE = NON
     }
 }
 
+// Size that fits in 640 x 640 and keeps the shape of the image
+Size displaySize(const Mat &image)
+{
+    double scale = 640.0 / max(image.cols, image.rows);
+    return Size(max(1, cvRound(image.cols * scale)), max(1, cvRound(image.rows * scale)));
+}
+
 int main(int argc, char *argv[])
 {
     int           levels = 5;             // number of decomposition levels
@@ -238,12 +245,12 @@ int main(int argc, char *argv[])
     Mat result;
     reconstructed(Rect(0, 0, image.cols, image.rows)).convertTo(result, CV_8UC1);
 
-    // Resize to 640x480, save and show the results
-    resize(coeffImage, coeffImage, Size(640, 480));
+    // Resize, save and show the results
+    resize(coeffImage, coeffImage, displaySize(coeffImage));
     imwrite("Wavelet_Co_efficients.jpg", coeffImage);
     imshow("Wavelet Co-efficients", coeffImage);
 
-    resize(result, result, Size(640, 480));
+    resize(result, result, displaySize(result));
     imwrite("IDWT_Image.jpg", result);
     imshow("Inverse Wavelet Transform - Image", result);
 

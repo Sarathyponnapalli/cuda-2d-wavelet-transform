@@ -1,0 +1,16 @@
+# Compiled programs, and the images they write when run from bin/
+/bin/
+/src/cuda/DWT_CUDA
+
+# Images written next to the programs when they run
+/src/serial/*.jpg
+/src/cuda/*.jpg
+
+# Editor settings
+/.vscode/
+
+# Test images are too large for GitHub; only the small sample is tracked
+/images/*
+!/images/jpg_format/
+/images/jpg_format/*
+!/images/jpg_format/hereford_512.jpg
